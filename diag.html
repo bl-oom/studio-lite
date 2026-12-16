@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>端末チェック – bl-oom Studio Lite</title>
+<style>
+:root{color-scheme:dark;--bg:#0e0f12;--panel:#17191e;--line:#2a2d35;--ink:#eef0f4;--mute:#8b909c;--a:#22c7e0;--b:#ef3f8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:20px 28px 40px}
+h1{font-size:18px;margin:0 0 6px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+p{color:var(--mute);font-size:13px;margin:0 0 14px}
+label.pick{display:flex;align-items:center;justify-content:center;height:52px;border-radius:12px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font-weight:700;margin-bottom:14px}
+input{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
+td:first-child{color:var(--mute);width:44%}
+.ok{color:#7ee0a0}.ng{color:#ff8a8a}
+video{width:100%;max-height:200px;background:#000;border-radius:10px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<h1>端末チェック</h1>
+<p>プレビューとレンダリングを元の色・細かさに近づけるため、この端末で使える機能を調べます。いつも使う動画を1本選んで、表示された結果の画面をスクリーンショットで送ってください（動画はどこにも送信されません）。</p>
+<label class="pick" for="f">動画を選ぶ</label><input type="file" id="f" accept="video/*">
+<video id="v" playsinline muted></video>
+<table id="t"><tbody></tbody></table>
+<script>
+{
+const T=document.querySelector('#t tbody');
+const row=(k,v,cls)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+k+'</td><td class="'+(cls||'')+'">'+v+'</td>';T.appendChild(tr)};
+const yn=b=>b?['○ 使える','ok']:['× 使えない','ng'];
+async function base(){
+  row('画面の幅×高さ（実画素）',Math.round(screen.width*devicePixelRatio)+'×'+Math.round(screen.height*devicePixelRatio));
+  row('画面がHDR表示に対応',...yn(matchMedia('(dynamic-range: high)').matches));
+  row('メモリ（目安）',(navigator.deviceMemory||'?')+' GB');
+  row('動画の書き出し機能（WebCodecs）',...yn(!!window.VideoEncoder));
+  let hdrCanvas=false;try{const c=document.createElement('canvas');const x=c.getContext('2d',{colorSpace:'rec2100-hlg'});hdrCanvas=!!x&&x.getContextAttributes&&x.getContextAttributes().colorSpace==='rec2100-hlg'}catch(e){}
+  row('HDRのまま画面に描ける（HDRキャンバス）',...yn(hdrCanvas));
+  let p3=false;try{const c=document.createElement('canvas');const x=c.getContext('2d',{colorSpace:'display-p3'});p3=x.getContextAttributes().colorSpace==='display-p3'}catch(e){}
+  row('広い色域で描ける（Display P3）',...yn(p3));
+  row('映像を直接画面に流す機能',...yn(!!(window.MediaStreamTrackGenerator||window.VideoTrackGenerator)));
+  if(window.VideoEncoder){
+    const tests=[
+      ['H.264 1080×1920 60p','avc1.640033',1080,1920,{}],
+      ['H.264 2160×3840 60p（4K縦）','avc1.640034',2160,3840,{}],
+      ['HEVC 10bit 1080×1920 60p（HDR用）','hvc1.2.4.L153.B0',1080,1920,{}],
+      ['HEVC 8bit 1080×1920 60p','hvc1.1.6.L153.B0',1080,1920,{}],
+      ['VP9 10bit 1080×1920（HDR用）','vp09.02.40.10',1080,1920,{}],
+      ['AV1 10bit 1080×1920（HDR用）','av01.0.08M.10',1080,1920,{}],
+    ];
+    for(const[n,codec,w,h] of tests){let ok=false;try{ok=(await VideoEncoder.isConfigSupported({codec,width:w,height:h,framerate:60,bitrate:20e6,hardwareAcceleration:'prefer-hardware'})).supported}catch(e){}row('書き出し：'+n,...yn(ok))}
+  }
+}
+base();
+document.getElementById('f').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const v=document.getElementById('v');v.src=URL.createObjectURL(file);
+  await new Promise(r=>v.onloadedmetadata=r);
+  row('<b>選んだ動画</b>',file.name+'（'+(file.size/1048576).toFixed(0)+'MB）');
+  row('動画の画素数',v.videoWidth+'×'+v.videoHeight);
+  row('長さ',v.duration.toFixed(2)+' 秒');
+  // フレームレート
+  let fps='?';
+  if(v.requestVideoFrameCallback){await v.play().catch(()=>{});fps=await new Promise(res=>{let pm=null,n=0,acc=0,done=false;const cb=(t,m)=>{if(pm!=null){const d=m.mediaTime-pm;if(d>0.003&&d<0.1){acc+=d;n++}}pm=m.mediaTime;if(n>=20&&!done){done=true;res(Math.round(n/acc))}else v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);setTimeout(()=>{if(!done){done=true;res(n?Math.round(n/acc):'?')}},4000)});v.pause()}
+  row('フレームレート（目安）',fps+' fps');
+  // 色の情報
+  try{const vf=new VideoFrame(v);const cs=vf.colorSpace||{};
+    const tr=cs.transfer||'?';const hdr=tr==='hlg'||tr==='pq';
+    row('色の方式（transfer）',tr+(hdr?'（HDR）':'（SDR）'),hdr?'ng':'ok');
+    row('色域（primaries）',cs.primaries||'?');
+    row('フレームの形式',vf.format+' / '+vf.codedWidth+'×'+vf.codedHeight);
+    vf.close();
+  }catch(err){row('色の情報','読み取れませんでした（'+err.message+'）','ng')}
+};
+}
+</script>
+</body>
+</html>
