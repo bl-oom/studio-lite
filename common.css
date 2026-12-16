@@ -72,3 +72,6 @@ input[type=file]{display:none}
 .bl-menu button{font:700 14px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;display:flex;justify-content:center;align-items:center;width:100%;height:46px}
 .bl-menu button.okb{background:var(--go);color:#111;border:0}
 .bl-menu button.tool{height:auto;justify-content:center}
+
+/* レンダリング画面の「60pで書き出します」 */
+.fps60{font:700 12px "Zen Kaku Gothic New",sans-serif!important;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent!important}
