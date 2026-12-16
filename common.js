@@ -9,8 +9,9 @@ const BL={
   TOOLS,
   // Fold7の画面（縦に持った時の 幅×高さ）
   FOLD:{inner:[1968,2184],cover:[1080,2520]},
-  // 時間の表示とレンダリングは30pでそろえる
+  // 時間の表示（コマ送り・タイムコード）は30コマ、レンダリングは60pで書き出す
   FPS:30,
+  RENDER_FPS:60,
   tc(s){if(s==null||!isFinite(s))return'--';let n=Math.round(s*30);const fr=n%30;n=(n-fr)/30;const m=Math.floor(n/60),sec=n%60;return m+':'+String(sec).padStart(2,'0')+':'+String(fr).padStart(2,'0')},
   // くり返しボタン：記号＋文字（ループ＝A→Bまで行ったらAに戻る／バウンド＝A→B→Aと往復）
   modeHTML(bounce){return bounce?'<span class="mi">⇄</span><span class="mt">バウンド</span>':'<span class="mi">↻</span><span class="mt">ループ</span>'},

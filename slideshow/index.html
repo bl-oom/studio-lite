@@ -579,7 +579,7 @@ async function exportNow(){
   busy=false;$('exp').classList.remove('rec');$('exp').textContent='レンダリング';paint();dirty=true;
 }
 async function render(){
-  const[W,H]=outSize(set.q),F=BL.FPS,P=period(),D=slotD(),x=X(),SR=48000;
+  const[W,H]=outSize(set.q),F=BL.RENDER_FPS,P=period(),D=slotD(),x=X(),SR=48000;
   const dec=async f=>{try{const oac=new OfflineAudioContext({numberOfChannels:2,length:1,sampleRate:SR});return await oac.decodeAudioData(await f.arrayBuffer())}catch(e){return null}};
   // 音楽（長さを「音声合わせ」にする時は、音楽を入れなくても長さだけ使う）
   let mus=null;

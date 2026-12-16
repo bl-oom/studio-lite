@@ -485,7 +485,7 @@ function captureSeg(seg,a,b){return new Promise(async res=>{
   if(!looping){res(false);return}
   await new Promise(r=>{v.onseeked=()=>{v.onseeked=null;r()};v.currentTime=a});
   if(!looping){res(false);return}
-  const grab=async m=>{const lt=seg.times.length?seg.times[seg.times.length-1]:-1;if(lt>=0&&m<lt+1/30-0.004&&m<b-0.001)return; // 30pぶんだけ取る
+  const grab=async m=>{const lt=seg.times.length?seg.times[seg.times.length-1]:-1;if(lt>=0&&m<lt+1/60-0.004&&m<b-0.001)return; // 60pぶんまで取る（レンダリングが60pのため）
     const bm=await createImageBitmap(v,{resizeWidth:seg.cw,resizeHeight:seg.ch});if(!looping){bm.close();return}
     seg.frames.push(bm);seg.times.push(m);showSeg(seg,seg.frames.length-1);t=m;ui()};
   const finish=()=>{if(done)return;done=true;v.pause();cancelCap=null;v.onended=null;res(seg.frames.length>=2)};
@@ -537,8 +537,9 @@ async function startLoop(){
   // 解像度：全部の動画が収まる大きさが基準。全部のコマがメモリ上限(約350MB)に収まるよう調整
   cacheQ=$('q').value;const maxH=cacheQ==='src'?Infinity:+cacheQ;
   const[FW,FH]=frameSize(list.map(x=>x.c));
-  // コマは30pで取る（60pの動画でも半分で済む）。動画ごとの実際の大きさで見積もる
-  const need1=list.reduce((sum,x)=>{const k=Math.min(FW/x.c.w,FH/x.c.h);return sum+((x.b-x.a)*30+10)*x.c.w*x.c.h*k*k*4},0);
+  // コマは最大60pで取る（60pの動画はなめらかに、30pの動画は30コマのまま）。動画ごとの実際の大きさで見積もる
+  const capF=fps>40?60:30;
+  const need1=list.reduce((sum,x)=>{const k=Math.min(FW/x.c.w,FH/x.c.h);return sum+((x.b-x.a)*capF+10)*x.c.w*x.c.h*k*k*4},0);
   let s=Math.min(1,maxH/Math.min(FW,FH));
   const budget=450e6,need=need1*s*s;
   if(need>budget)s*=Math.sqrt(budget/need);
@@ -617,7 +618,7 @@ const pickVideoCfg=BL.pickVideoCfg,pickAudioCfg=BL.pickAudioCfg; // 共通部分
 async function renderOffline(){
   if(!window.VideoEncoder||!window.Mp4Muxer||!P.length)return false;
   busy=true;$('exp').classList.add('rec');$('exp').textContent='処理中…';
-  const W=frameW,H=frameH,F=BL.FPS; // レンダリングは30p（共通）・全部の動画が収まる形
+  const W=frameW,H=frameH,F=BL.RENDER_FPS; // レンダリングは60p（共通）・全部の動画が収まる形
   const sp=+$('spd').value,cycleDur=cyc/sp;
   // 音：元の音（動画ごとにA→Bを繰り返し）／裏の音
   let aud=null;
@@ -690,7 +691,7 @@ function beginRec(){
   recMime=pickMime();
   if(!recMime||!cv.captureStream){note.textContent='このブラウザは動画のレンダリングに対応していません（Chromeで開いてください）。';return}
   cv.width=frameW;cv.height=frameH;
-  const st=cv.captureStream(BL.FPS);
+  const st=cv.captureStream(BL.RENDER_FPS);
   if(hasAud()&&adest){adest.stream.getAudioTracks().forEach(tr=>st.addTrack(tr))}
   rec=new MediaRecorder(st,{mimeType:recMime,videoBitsPerSecond:cv.height>=1000?16e6:8e6});
   chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
