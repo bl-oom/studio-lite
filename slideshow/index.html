@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0e0f12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Overpass+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../common.css?v=1216b">
+<link rel="stylesheet" href="../common.css?v=1216c">
 <style>
 /*
 ABループと同じ「編集室の道具」の見た目。常に1画面に収め、ボタンの位置は表示が変わっても動かない。
@@ -195,9 +195,10 @@ label.bgm.has{background:#f5b83d;color:#1a1300}
     <div class="repwrap" id="repwrap"><div class="repmark"></div><div class="repsl" id="repsl"></div></div>
     <small class="elab">音<span>Instagramで音楽を付ける時は「動画の音だけ」</span></small>
     <div class="alist" id="alist"><button type="button" data-v="both">音楽＋動画の音</button><button type="button" data-v="video">動画の音だけ</button><button type="button" data-v="music">音楽だけ</button></div>
-    <small class="elab">画質<span class="fps60">60pで書き出します</span></small>
+    <small class="elab">画質</small>
     <div class="qlist" id="qlist"><button type="button" data-v="src" id="qsrc">素材と同じ</button><button type="button" data-v="720">標準（720p）</button><button type="button" data-v="1080">高め（1080p）</button></div>
     <button id="estart" class="estart">レンダリング開始</button>
+    <p class="fps60">60pで書き出します</p>
   </div>
   <div class="srow"><div class="strip" id="strip"></div><button class="mode" id="bMode" aria-label="くり返し"></button></div>
   <div class="times">
@@ -250,7 +251,7 @@ label.bgm.has{background:#f5b83d;color:#1a1300}
 </div>
 
 <script src="../mp4-muxer.js"></script>
-<script src="../common.js?v=1216b"></script>
+<script src="../common.js?v=1216c"></script>
 <script>
 {
 const $=id=>document.getElementById(id);

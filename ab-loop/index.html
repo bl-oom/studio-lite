@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0e0f12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Overpass+Mono:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../common.css?v=1216b">
+<link rel="stylesheet" href="../common.css?v=1216c">
 <style>
 /*
 VOICE: 編集室の道具。静かで確実、操作に迷わない。
@@ -195,9 +195,10 @@ select.nat{display:none}
     <small class="elab">回数</small>
     <button type="button" id="repAudio" class="opt">音声合わせ</button>
     <div class="repwrap" id="repwrap"><div class="repmark"></div><div class="repsl" id="repsl"></div></div>
-    <small class="elab">画質<span class="fps60">60pで書き出します</span></small>
+    <small class="elab">画質</small>
     <div class="qlist" id="qlist"></div>
     <button id="estart" class="grad estart">レンダリング開始</button>
+    <p class="fps60">60pで書き出します</p>
   </div>
   <div class="sheet" id="psheet" hidden>
     <div class="shd"><b>プロジェクト</b><button id="pclose" class="okb mini">閉じる</button></div>
@@ -264,7 +265,7 @@ select.nat{display:none}
 </div>
 
 <script src="../mp4-muxer.js"></script>
-<script src="../common.js?v=1216b"></script>
+<script src="../common.js?v=1216c"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
