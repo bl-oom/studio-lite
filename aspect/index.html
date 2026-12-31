@@ -23,6 +23,7 @@ ABループ・スライドショーと同じ「編集室の道具」の見た目
 .stage.has .empty{display:none}
 .times div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 8px;white-space:nowrap;display:flex;gap:6px;align-items:baseline;height:34px;overflow:hidden}
 .times span{overflow:hidden;text-overflow:ellipsis}
+#tOut{font-size:12.5px;letter-spacing:-.02em}
 button,.btn,.dl{font:700 14px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;height:46px;padding:2px 2px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;width:100%;box-shadow:none;user-select:none;-webkit-user-select:none}
 button:active,.btn:active{transform:scale(.97)}
 button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
@@ -136,7 +137,7 @@ function ui(){
   $('rsW').classList.toggle('on',iw>0);$('rsH').classList.toggle('on',ih>0);
   $('vW').textContent=iw>0?lab(WIDE[iw]):'元のまま';$('vH').textContent=ih>0?lab(TALL[ih]):'元のまま';
   [...$('kW').children].forEach((c,i)=>c.classList.toggle('sel',i===iw));[...$('kH').children].forEach((c,i)=>c.classList.toggle('sel',i===ih));
-  $('tSrc').textContent=on?nameOf(src[0],src[1])+'　'+src[0]+'×'+src[1]:'--';
+  $('tSrc').textContent=on?nameOf(src[0],src[1]):'--';
   $('tNow').textContent=on?(ratio?lab(ratio):nameOf(src[0],src[1])):'--';
   const[ow,oh]=outSize();$('tOut').textContent=on?ow+'×'+oh:'--';
   paint();
@@ -152,7 +153,7 @@ $('file').onchange=async e=>{
     const bm=await createImageBitmap(f,{imageOrientation:'from-image'});
     if(img&&img.close)img.close();img=bm;file=f;src=[bm.width,bm.height];
     $('sW').value=0;$('sH').value=0;ratio=null;stage.classList.add('has');
-    note.textContent='「'+f.name+'」を開きました。横か縦のスライダーで本来の比率に合わせてください。';ui();
+    note.textContent='「'+f.name+'」（'+bm.width+'×'+bm.height+'）を開きました。横か縦のスライダーで本来の比率に合わせてください。';ui();
   }catch(err){note.textContent='この画像は開けませんでした（'+err.message+'）。'}
 };
 
