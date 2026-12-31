@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aspect Fix – bl-oom Studio Lite</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#0e0f12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Overpass+Mono:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../common.css?v=1231">
+<style>
+/*
+ABループ・スライドショーと同じ「編集室の道具」の見た目。
+伸びてしまった画像を、よくある縦横比に押し縮め（引き伸ばし）して元の形に戻す。切り取りはしない。
+上プレビュー・下操作。ボタンの位置は表示が変わっても動かない。画面の端は戻るジェスチャーになるので内側に置く。
+*/
+.stage{position:relative;flex:1 1 auto;min-height:120px;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+.stage.has canvas{display:block}
+.stage.fs{position:fixed;inset:0;z-index:50;border-radius:0;border:0}
+.stage.has .empty{display:none}
+.times div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 8px;white-space:nowrap;display:flex;gap:6px;align-items:baseline;height:34px;overflow:hidden}
+.times span{overflow:hidden;text-overflow:ellipsis}
+button,.btn,.dl{font:700 14px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;height:46px;padding:2px 2px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;width:100%;box-shadow:none;user-select:none;-webkit-user-select:none}
+button:active,.btn:active{transform:scale(.97)}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+/* 縦横の比率スライダー（よくある比率で止まる） */
+.rs{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px 4px;flex:none}
+.rs .top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute)}
+.rs .top b{font:600 14px "Overpass Mono",monospace;color:var(--ink)}
+.rs.on{border-color:transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(90deg,var(--a),var(--b)) border-box;border:1px solid transparent}
+.rs.on .top b{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rs input{width:100%;height:30px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;touch-action:pan-y}
+.rs input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--a),var(--b))}
+.rs input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 1px 4px #0008}
+.rs input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--a),var(--b))}
+.rs input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0}
+.rs:not(.on) input::-webkit-slider-runnable-track{background:#3a3f4b}
+.rs:not(.on) input::-moz-range-track{background:#3a3f4b}
+.ticks{display:flex;justify-content:space-between;margin:0 -2px;font:600 10.5px "Overpass Mono",monospace;color:var(--mute)}
+.ticks span{width:34px;text-align:center;cursor:pointer;padding:2px 0}
+.ticks span:first-child{text-align:left;font-family:"Zen Kaku Gothic New",sans-serif}
+.ticks span:last-child{text-align:right}
+.ticks span.sel{color:#fff}
+.save{grid-column:span 4;height:52px;font-size:18px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;border:0;text-shadow:0 1px 2px #0005;letter-spacing:.04em}
+.save:disabled{opacity:.4}
+/* 横長の画面：左プレビュー、右操作 */
+@media (min-width:700px) and (min-aspect-ratio:5/4){
+  .wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);gap:12px;padding:12px max(var(--edge),env(safe-area-inset-right)) max(var(--edgeB),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left))}
+  .stage{height:100%}
+  .side{overflow:auto}
+  button,.btn,.dl{height:54px;font-size:15px}
+  .save{height:60px}
+}
+@media (min-width:700px) and (max-aspect-ratio:5/4){
+  .wrap{max-width:860px;gap:10px;padding:12px max(var(--edge),env(safe-area-inset-right)) max(var(--edgeB),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left))}
+  button,.btn,.dl{height:52px;font-size:15px}
+  .save{height:58px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <label class="empty" id="empty" for="file"><div><b>画像を選ぶ</b>伸びてしまった画像をタップして開く</div></label>
+</div>
+<div class="side">
+  <div class="times">
+    <div><small>元</small><span id="tSrc">--</span></div>
+    <div><small>今</small><span id="tNow">--</span></div>
+    <div><small>保存</small><span id="tOut">--</span></div>
+  </div>
+  <div class="rs" id="rsW">
+    <div class="top"><span>横に伸ばす（横長にする）</span><b id="vW">元のまま</b></div>
+    <input type="range" id="sW" min="0" max="6" step="1" value="0" aria-label="横に伸ばす">
+    <div class="ticks" id="kW"></div>
+  </div>
+  <div class="rs" id="rsH">
+    <div class="top"><span>縦に伸ばす（縦長にする）</span><b id="vH">元のまま</b></div>
+    <input type="range" id="sH" min="0" max="6" step="1" value="0" aria-label="縦に伸ばす">
+    <div class="ticks" id="kH"></div>
+  </div>
+  <div class="grid">
+    <label class="btn wide2" for="file">画像を変更</label>
+    <button class="wide2" id="reset" disabled>元に戻す</button>
+    <button class="save" id="save" disabled>↓ この比率で保存</button>
+  </div>
+  <div class="bar">
+    <p class="note" id="note">画像を選んで、横か縦のスライダーで本来の比率に合わせてください。切り取りはせず、絵は全部残したまま形だけ直します。</p>
+  </div>
+</div>
+<input type="file" id="file" accept="image/*">
+</div>
+
+<script src="../common.js?v=1231"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage'),note=$('note');
+// よくある比率（横:縦）。左端は「元のまま」
+const WIDE=[null,[1,1],[5,4],[4,3],[3,2],[16,9],[2,1]];
+const TALL=[null,[1,1],[4,5],[3,4],[5,7],[2,3],[9,16]];
+const MAXL=4096; // 保存する長い辺の上限（Fold7で十分きれいに見える大きさ）
+let img=null,file=null,src=[0,0],ratio=null,label='元のまま';
+
+const lab=r=>r?r[0]+':'+r[1]:'元のまま';
+function ticks(el,list,sl){el.innerHTML=list.map((r,i)=>'<span data-i="'+i+'">'+(r?lab(r):'元')+'</span>').join('');
+  el.onclick=e=>{const s=e.target.closest('[data-i]');if(!s||!img)return;sl.value=s.dataset.i;sl.dispatchEvent(new Event('input'))}}
+ticks($('kW'),WIDE,$('sW'));ticks($('kH'),TALL,$('sH'));
+
+// 元の比率を、近いよくある比率の名前で表す
+function nameOf(w,h){const all=[...WIDE,...TALL].filter(Boolean);let best=null,d=1e9;for(const r of all){const x=Math.abs(Math.log((w/h)/(r[0]/r[1])));if(x<d){d=x;best=r}}
+  return d<0.012?lab(best):(w/h>=1?(w/h).toFixed(2)+':1':'1:'+(h/w).toFixed(2))}
+
+function outSize(){if(!img)return[0,0];const[w,h]=src;const r=ratio?ratio[0]/ratio[1]:w/h;
+  // 画質を落とさないよう、どちらの辺も元より小さくしない（足りない側を伸ばす）
+  let W=Math.max(w,h*r),H=W/r;if(H<h){H=h;W=H*r}
+  const k=Math.min(1,MAXL/Math.max(W,H));return[Math.round(W*k),Math.round(H*k)]}
+
+function paint(){
+  const dpr=window.devicePixelRatio||1,bw=stage.clientWidth,bh=stage.clientHeight;
+  const pw=Math.max(1,Math.round(bw*dpr)),ph=Math.max(1,Math.round(bh*dpr));
+  if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+  ctx.fillStyle='#000';ctx.fillRect(0,0,pw,ph);
+  if(!img)return;
+  const[ow,oh]=outSize(),s=Math.min(pw/ow,ph/oh),dw=ow*s,dh=oh*s;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,(pw-dw)/2,(ph-dh)/2,dw,dh);
+}
+function ui(){
+  const on=!!img;$('save').disabled=!on;$('reset').disabled=!on||!ratio;
+  const iw=+$('sW').value,ih=+$('sH').value;
+  $('rsW').classList.toggle('on',iw>0);$('rsH').classList.toggle('on',ih>0);
+  $('vW').textContent=iw>0?lab(WIDE[iw]):'元のまま';$('vH').textContent=ih>0?lab(TALL[ih]):'元のまま';
+  [...$('kW').children].forEach((c,i)=>c.classList.toggle('sel',i===iw));[...$('kH').children].forEach((c,i)=>c.classList.toggle('sel',i===ih));
+  $('tSrc').textContent=on?nameOf(src[0],src[1])+'　'+src[0]+'×'+src[1]:'--';
+  $('tNow').textContent=on?(ratio?lab(ratio):nameOf(src[0],src[1])):'--';
+  const[ow,oh]=outSize();$('tOut').textContent=on?ow+'×'+oh:'--';
+  paint();
+}
+// 片方のスライダーを動かしたら、もう片方は「元のまま」に戻す
+$('sW').oninput=()=>{if(!img){$('sW').value=0;return}if(+$('sW').value>0)$('sH').value=0;ratio=WIDE[+$('sW').value]||null;if(+$('sW').value===0&&+$('sH').value>0)ratio=TALL[+$('sH').value];ui()};
+$('sH').oninput=()=>{if(!img){$('sH').value=0;return}if(+$('sH').value>0)$('sW').value=0;ratio=TALL[+$('sH').value]||null;if(+$('sH').value===0&&+$('sW').value>0)ratio=WIDE[+$('sW').value];ui()};
+$('reset').onclick=()=>{$('sW').value=0;$('sH').value=0;ratio=null;ui()};
+
+$('file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const bm=await createImageBitmap(f,{imageOrientation:'from-image'});
+    if(img&&img.close)img.close();img=bm;file=f;src=[bm.width,bm.height];
+    $('sW').value=0;$('sH').value=0;ratio=null;stage.classList.add('has');
+    note.textContent='「'+f.name+'」を開きました。横か縦のスライダーで本来の比率に合わせてください。';ui();
+  }catch(err){note.textContent='この画像は開けませんでした（'+err.message+'）。'}
+};
+
+// 保存：元の画素から直接、きれいに伸縮して書き出す
+$('save').onclick=async()=>{
+  if(!img)return;const[ow,oh]=outSize();$('save').disabled=true;note.textContent='保存しています…';
+  try{
+    let bm;try{bm=await createImageBitmap(img,{resizeWidth:ow,resizeHeight:oh,resizeQuality:'high'})}catch(e){bm=null}
+    const c=document.createElement('canvas');c.width=ow;c.height=oh;const x=c.getContext('2d');
+    x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+    if(bm){x.drawImage(bm,0,0);bm.close&&bm.close()}else x.drawImage(img,0,0,ow,oh);
+    const png=/png$/i.test(file.type)||/\.png$/i.test(file.name);
+    const blob=await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',0.95));
+    const base=file.name.replace(/\.[^.]+$/,''),tag=ratio?ratio[0]+'x'+ratio[1]:'orig';
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=base+'_'+tag+(png?'.png':'.jpg');
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    note.textContent='保存しました（'+ow+'×'+oh+'、'+(blob.size/1048576).toFixed(1)+'MB）。ギャラリーの「ダウンロード」に入ります。';
+  }catch(err){note.textContent='保存できませんでした（'+err.message+'）。'}
+  $('save').disabled=false;
+};
+
+// プレビューをタップで全画面（Chromeの全画面）、もう一度で戻る
+stage.addEventListener('click',e=>{if(!img)return;if(e.target===cv||e.target===stage)BL.toggleFS(stage)});
+new ResizeObserver(paint).observe(stage);
+document.addEventListener('fullscreenchange',()=>setTimeout(paint,50));
+BL.switcher('aspect',stage);ui();
+}
+</script>
+</body>
+</html>

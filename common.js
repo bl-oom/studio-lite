@@ -3,6 +3,7 @@
 const TOOLS=[
   {id:'ab-loop',name:'AB Loop',desc:'動画のA〜Bを往復ループして、回数を決めてレンダリング'},
   {id:'slideshow',name:'Slideshow Lite',desc:'写真をつないでスライドショー（ズーム・回転・音楽付き）'},
+  {id:'aspect',name:'Aspect Fix',desc:'伸びてしまった画像の縦横比を、よくある比率に戻して保存'},
 ];
 const KEY='bl_studio_last';
 const BL={
